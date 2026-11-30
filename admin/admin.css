@@ -12,3 +12,6 @@ html:not(.top-ok) { display: none !important; }
 .check { gap: 8px; font-size: .85rem; color: var(--ink-2); }
 .auto-size { width: auto; height: auto; }
 .relabel-row { gap: 8px; align-items: center; }
+
+/* owner-only Delete invite button (2026-11-30) */
+button.ghost.danger { color: var(--red); } button.ghost.danger:hover { background: rgba(255,45,45,.18); }
