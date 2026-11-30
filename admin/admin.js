@@ -152,7 +152,8 @@ document.documentElement.classList.add("top-ok");
         ${!i.revoked && !i.downloaded_at ? `<button class="ghost small" data-act="email" data-id="${i.id}">${i.emailed_at ? "Resend email" : "Email it"}</button>` : ""}
         <button class="ghost small" data-act="${i.revoked ? "unrevoke" : "revoke"}" data-id="${i.id}">${i.revoked ? "Restore" : "Revoke"}</button>
         ${n[i.id] && canViewClips ? `<button class="small" data-act="clips" data-id="${i.id}" data-name="${esc(i.name || i.email)}">View clips</button>` : ""}
-        ${i.downloaded_at ? `<button class="ghost small" data-act="reset" data-id="${i.id}" title="Allow one more download and a new computer">Reset</button>` : ""}</div></td></tr>`;
+        ${i.downloaded_at ? `<button class="ghost small" data-act="reset" data-id="${i.id}" title="Allow one more download and a new computer">Reset</button>` : ""}
+        ${canViewClips ? `<button class="ghost small danger" data-act="delete" data-id="${i.id}" title="Delete this invite and all its clips and feedback (can't be undone)">Delete</button>` : ""}</div></td></tr>`;
     }).join("") || '<tr><td colspan="5" class="sub">No invites yet. Create the first one above.</td></tr>';
   }
   $("rows").addEventListener("click", async e => {
@@ -161,6 +162,14 @@ document.documentElement.classList.add("top-ok");
     const id = b.dataset.id, act = b.dataset.act;
     if (act === "clips") { openClips(id, b.dataset.name); return; }
     if (act === "email") { b.disabled = true; const r = await fn("beta-admin-invite", { action: "send", invite_id: id }); b.textContent = r.ok ? "Sent" : (r.error || "Failed"); load(); return; }
+    if (act === "delete") {                                                                     // owner only; two-click confirm
+      if (b.textContent !== "Sure? Delete all") { b.textContent = "Sure? Delete all"; return; }
+      b.disabled = true; b.textContent = "Deleting…";
+      const r = await fn("beta-admin-invite", { action: "delete", invite_id: id });
+      b.textContent = r.ok ? `Deleted (${r.deleted_clips} clips)` : (r.error || "Failed");
+      if (r.ok) setTimeout(load, 800); else b.disabled = false;
+      return;
+    }
     if (act === "reset" && b.textContent !== "Sure?") { b.textContent = "Sure?"; return; }       // two-click confirm (no dialogs)
     const patch = act === "revoke" ? { revoked: true } : act === "unrevoke" ? { revoked: false }
       : { downloaded_at: null, device_hash: null, activated_at: null };
